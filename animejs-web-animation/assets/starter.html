@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>anime.js v4 starter</title>
+
+<!-- No build step: map the bare specifier to a CDN ESM build.
+     esm.sh resolves subpaths too. Alternative: https://cdn.jsdelivr.net/npm/animejs@4/+esm -->
+<script type="importmap">
+{
+  "imports": {
+    "animejs": "https://esm.sh/animejs@4"
+  }
+}
+</script>
+
+<style>
+  :root {
+    --bg: #0d0f14; --panel: #151924; --ink: #e8ebf2; --muted: #8b93a7;
+    --accent: #6ea8fe; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  section { max-width: 880px; margin: 0 auto; padding: 18vh 24px; }
+  /* Resting state = final look. JS animates INTO this. */
+  .hero h1 { font-size: clamp(2.2rem, 6vw, 4rem); margin: 0 0 .4em; letter-spacing: -.02em; }
+  .hero p  { color: var(--muted); font-size: 1.15rem; max-width: 46ch; margin: 0 0 1.6em; }
+  .cta {
+    display: inline-block; padding: .8em 1.4em; border-radius: 999px;
+    background: var(--accent); color: #07101f; font-weight: 600;
+    text-decoration: none; cursor: pointer; border: 0;
+  }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .card {
+    background: var(--panel); border: 1px solid #222838; border-radius: var(--radius);
+    padding: 22px; min-height: 120px;
+  }
+  .card h3 { margin: 0 0 .4em; }
+  .card p { margin: 0; color: var(--muted); }
+  .reveal-heading { font-size: 1.6rem; margin: 0 0 1em; }
+  .spacer { height: 30vh; }
+</style>
+</head>
+<body>
+
+  <section class="hero">
+    <h1>Motion that serves the content</h1>
+    <p>A minimal anime.js v4 starter — entrance choreography, staggered cards,
+       scroll reveals, and a hover micro-interaction. All transform/opacity,
+       all reduced-motion aware.</p>
+    <button class="cta">Get started</button>
+  </section>
+
+  <section>
+    <h2 class="reveal-heading">Staggered, revealed on scroll</h2>
+    <div class="grid">
+      <div class="card reveal"><h3>Fast</h3><p>Compositor-only properties, 60fps.</p></div>
+      <div class="card reveal"><h3>Composable</h3><p>animate, timeline, stagger.</p></div>
+      <div class="card reveal"><h3>Accessible</h3><p>Respects reduced motion.</p></div>
+      <div class="card reveal"><h3>Tiny</h3><p>Tree-shakeable modules.</p></div>
+    </div>
+    <div class="spacer"></div>
+  </section>
+
+<script type="module">
+  import { animate, createTimeline, stagger, onScroll, utils } from 'animejs';
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 1. Page-load choreography (timeline)
+  if (reduceMotion) {
+    utils.set(['.hero h1', '.hero p', '.cta'], { opacity: 1, y: 0 });
+  } else {
+    createTimeline({ defaults: { ease: 'out(3)', duration: 650 } })
+      .add('.hero h1', { y: [30, 0], opacity: [0, 1] })
+      .add('.hero p',  { y: [22, 0], opacity: [0, 1] }, '-=400')
+      .add('.cta',     { scale: [0.92, 1], opacity: [0, 1] }, '<');
+  }
+
+  // 2. Hover micro-interaction (one instance, reversed on leave)
+  document.querySelectorAll('.cta').forEach(btn => {
+    if (reduceMotion) return;
+    const hover = animate(btn, { scale: 1.05, duration: 200, ease: 'out(2)', autoplay: false });
+    btn.addEventListener('pointerenter', () => hover.play());
+    btn.addEventListener('pointerleave', () => hover.reverse());
+    btn.addEventListener('focus', () => hover.play());
+    btn.addEventListener('blur', () => hover.reverse());
+  });
+
+  // 3. Scroll-triggered staggered reveal
+  const cards = document.querySelectorAll('.reveal');
+  if (reduceMotion) {
+    utils.set(cards, { opacity: 1, y: 0 });
+  } else {
+    animate(cards, {
+      y: [40, 0], opacity: [0, 1],
+      duration: 700, ease: 'out(3)', delay: stagger(80),
+      autoplay: onScroll({ target: '.grid', enter: 'bottom-=10% top', once: true }),
+    });
+  }
+</script>
+</body>
+</html>
